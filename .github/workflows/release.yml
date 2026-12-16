@@ -40,8 +40,8 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME}"
           mkdir -p dist
-          cp .pio/build/T_Embed_CC1101/firmware.bin "dist/firmware-${VERSION}.bin"
-          sha256sum "dist/firmware-${VERSION}.bin" > "dist/firmware-${VERSION}.bin.sha256"
+          cp .pio/build/T_Embed_CC1101/firmware.bin "dist/SRTChrono-fw-${VERSION}.bin"
+          sha256sum "dist/firmware-${VERSION}.bin" > "dist/SRTChrono-fw-${VERSION}.bin.sha256"
 
       - name: Generate changelog
         uses: orhun/git-cliff-action@v4
