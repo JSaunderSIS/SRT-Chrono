@@ -20,15 +20,22 @@ bool PowerManager::begin() {
     Wire.begin(cfg::PIN_I2C_SDA, cfg::PIN_I2C_SCL);
     pmu_ = ppm.init(Wire, cfg::PIN_I2C_SDA, cfg::PIN_I2C_SCL, BQ25896_SLAVE_ADDRESS);
 
-    if (pmu_) {
-        ppm.setSysPowerDownVoltage(3300);
-        ppm.enableMeasure();
-        ppm.enableCharge();
-        Serial.println("BQ25896 initialized");
-    } else {
+    if (!pmu_) {
         Serial.println("ERROR: BQ25896 not found!");
+        return false;
     }
-    return pmu_;
+
+    ppm.setSysPowerDownVoltage(3300); // BQ25896 configuration
+    ppm.setInputCurrentLimit(500); // USB input current limit
+    ppm.disableCurrentLimitPin(); // Disable hardware ILIM pin
+    ppm.setChargeTargetVoltage(4208); // Battery charge voltage
+    ppm.setPrechargeCurr(64);// Precharge current
+    ppm.setChargerConstantCurr(512); // Charge current: 512 mA
+    ppm.enableMeasure(PowersBQ25896::CONTINUOUS); // Enable continuous ADC measurements
+    ppm.disableOTG(); // Disable OTG mode
+    ppm.enableCharge(); // Enable charging
+
+    return true;
 }
 
 bool PowerManager::getBatteryStatus(BatteryStatus& status) {
@@ -50,8 +57,9 @@ bool PowerManager::getBatteryStatus(BatteryStatus& status) {
 }
 
 void PowerManager::deepSleep() {
-    // If USER is still pressed — ext1 (ANY_LOW) will wake us instantly
+    // Wait until USER button is released
     pinMode(cfg::PIN_USER_KEY, INPUT_PULLUP);
+
     const uint32_t t0 = millis();
     while (digitalRead(cfg::PIN_USER_KEY) == LOW && millis() - t0 < 3000) delay(10);
 
@@ -75,7 +83,10 @@ void PowerManager::powerOff() {
     if (!pmu_) {
         Serial.println("PMIC unavailable, falling back to deep sleep");
         deepSleep();
+        return;
     }
+
+    Serial.println("Powering off...");
     Serial.flush();
     ppm.shutdown(); // BATFET off; on USB power the system will keep running
     delay(100);
