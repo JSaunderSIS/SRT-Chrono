@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include <LilyGo_LovyanGFX.h>
+#include "SplashScreen.h"
 
 namespace {
 
@@ -104,6 +105,20 @@ void Ui::drawMessage(const char* text) {
     sprite.setFont(&fonts::Font2);
     sprite.setTextColor(C_WHITE);
     sprite.drawString(text, 10, 10);
+    sprite.pushSprite(0, 0);
+}
+
+void Ui::drawSplash() {
+    sprite.fillScreen(TFT_BLACK);
+
+    sprite.setSwapBytes(true);
+
+    // calculating center for universality
+    const int x = (display.width() - SplashScreen_width) / 2;
+    const int y = (display.height() - SplashScreen_height) / 2;
+
+    sprite.pushImage(x, y, SplashScreen_width, SplashScreen_height, SplashScreen);
+
     sprite.pushSprite(0, 0);
 }
 

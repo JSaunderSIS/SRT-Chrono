@@ -63,17 +63,18 @@ static void handleInput(uint32_t now) {
 void setup() {
     Serial.begin(115200);
 
+    if (!ui.begin()) {
+        while (true) delay(1000);
+    }
+
+    ui.drawSplash(); // SplashScreen
+
     power.begin();
 
     userKey.begin();
     centerKey.begin();
     encoder.begin();
 
-    if (!ui.begin()) {
-        while (true) delay(1000);
-    }
-
-    ui.drawMessage("Starting GPS...");
     if (!gps.begin()) {
         ui.drawMessage("GPS not found!");
         delay(1500);
@@ -83,6 +84,8 @@ void setup() {
     ble.begin(cfg::BLE_NAME);
 
     Serial.println("System ready");
+
+    while (millis() < cfg::SPLASH_SCREEN_DELAY_MS);
 }
 
 void loop() {

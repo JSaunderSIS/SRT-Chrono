@@ -28,6 +28,7 @@ class Ui {
 public:
     bool begin();
     void drawMessage(const char* text);
+    void drawSplash();
     void drawMain(const GpsFix& fix, const UiStatus& status);
     void drawDialog(const DialogView& view); // modal dialog with a row of buttons (up to ~3)
     void sleep(); // turn off the backlight

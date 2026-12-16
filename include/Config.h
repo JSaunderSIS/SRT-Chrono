@@ -32,7 +32,7 @@ constexpr uint32_t  GPS_TIMEOUT_MS          = 2000;     // GPS has "gone silent"
 constexpr bool      GPS_AUTOMOTIVE_MODEL    = true;     // UBX-CFG-NAV5 dynModel = automotive
 constexpr bool      GPS_ALWAYS_SAVE         = false;    // writing config to the module's flash on every boot (wear out!)
 
-// ---------- Ввод ----------
+// ---------- Input ----------
 constexpr int PIN_ENCODER_A     = 4;
 constexpr int PIN_ENCODER_B     = 5;
 constexpr int PIN_ENCODER_KEY   = 0;
@@ -48,8 +48,9 @@ constexpr const char*   BLE_NAME                = "SRT-Chrono"; // BLE name
 constexpr uint32_t      BLE_TIME_REFRESH_MS     = 5000;         // re-notification of the time characteristic
 
 // ---------- Display ----------
-constexpr uint8_t   BACKLIGHT            = 180;
-constexpr uint32_t  UI_PERIOD_MS         = 250;
-constexpr uint32_t  UI_MENU_PERIOD_MS    = 100;
+constexpr uint8_t   BACKLIGHT               = 180;
+constexpr uint32_t  UI_PERIOD_MS            = 250;
+constexpr uint32_t  UI_MENU_PERIOD_MS       = 100;
+constexpr uint32_t  SPLASH_SCREEN_DELAY_MS  = 2000;
 
 }  // namespace cfg
