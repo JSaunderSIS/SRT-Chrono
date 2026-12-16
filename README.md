@@ -1,6 +1,6 @@
 # SRT-Chrono
 
-**English** · [Russian](README.ru.md)
+**English** · [Русский](README.ru.md)
 
 Racing firmware for LilyGo T-Embed! Designed to connect an external GPS receiver and broadcast navigation data to RaceChrono via BLE using the RaceChrono API.
 
