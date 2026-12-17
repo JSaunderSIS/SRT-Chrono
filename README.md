@@ -16,9 +16,16 @@ Displaying current speed and fix quality on the screen.
 
 Entering deep sleep and powering off.
 
+Multiple screens: **Main** (speed, satellites, HDOP), **Statistics** (GPS epochs, fix ratio, max speed, BLE counters, uptime) and **About**.
+
 ## Controls
 
-Hold the "USER" button - power management menu.
+| Control | Action |
+| --- | --- |
+| Rotate the encoder | Switch screen (cyclic) |
+| Hold "USER" | Power management menu (on any screen) |
+| "USER" short press | Depends on the screen |
+| Encoder press | Depends on the screen |
 
 ## GPS Receiver Settings
 
@@ -69,5 +76,3 @@ Power-off warning when USB is connected.
 Selecting a track from a file on the SD card to calculate lap time and delta directly on the device.
 
 Full-screen speedometer mode.
-
-GPS statistics window.

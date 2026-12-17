@@ -27,7 +27,8 @@ public:
     float           rateHz() const          { return rateHz_; }
     uint32_t        validCount() const      { return validCount_; }
     uint32_t        invalidCount() const    { return invalidCount_; }
-    void            resetStats()            { validCount_ = invalidCount_ = 0; }
+    float           maxSpeedKmh() const     { return maxSpeedKmh_; }
+    void            resetStats()            { validCount_ = invalidCount_ = 0; maxSpeedKmh_ = 0; }
 
 private:
     void openSerial(uint32_t baud);
@@ -54,6 +55,7 @@ private:
 
     uint32_t validCount_ = 0;
     uint32_t invalidCount_ = 0;
+    float maxSpeedKmh_ = 0;
 
     float rateHz_ = 0;
     uint32_t rateCount_ = 0;

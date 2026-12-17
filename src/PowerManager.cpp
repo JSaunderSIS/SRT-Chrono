@@ -83,7 +83,6 @@ void PowerManager::powerOff() {
     if (!pmu_) {
         Serial.println("PMIC unavailable, falling back to deep sleep");
         deepSleep();
-        return;
     }
 
     Serial.println("Powering off...");

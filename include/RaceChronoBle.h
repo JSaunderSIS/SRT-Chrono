@@ -19,9 +19,15 @@ public:
     uint32_t    sentCount() const   { return sent_; }
     uint32_t    failedCount() const { return failed_; }
     void        resetStats()        { sent_ = failed_ = 0; }
+    uint32_t    connectedForMs() const { return connected_ ? millis() - connectedSinceMs_ : 0; } // How long the current connection has lasted (0 if there is none)
+
 
     // Called from BLE callbacks
-    void setConnected(bool c) { connected_ = c; }
+    void setConnected(bool c) {
+        if (c && !connected_) connectedSinceMs_ = millis();
+        connected_ = c;
+    }
+
 
 private:
     NimBLEServer*         server_   = nullptr;
@@ -29,6 +35,7 @@ private:
     NimBLECharacteristic* timeChar_ = nullptr;
 
     volatile bool connected_ = false;
+    volatile uint32_t connectedSinceMs_ = 0;
 
     uint8_t  syncBits_ = 0;
     uint32_t lastHourKey_ = 0xFFFFFFFF;

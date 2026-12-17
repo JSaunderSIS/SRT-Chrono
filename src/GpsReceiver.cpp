@@ -209,7 +209,8 @@ void GpsReceiver::handleEpoch() {
         f.latitude  = parser_.location.lat();
         f.longitude = parser_.location.lng();
         f.altitude  = parser_.altitude.isValid() ? parser_.altitude.meters() : 0;
-        f.speedKmh  = parser_.speed.isValid()    ? parser_.speed.kmph()      : 0;
+        f.speedKmh  = parser_.speed.isValid() ? parser_.speed.kmph() : 0;
+        if (f.speedKmh > maxSpeedKmh_) maxSpeedKmh_ = (float)f.speedKmh; // update max speed
 
         if (parser_.course.isValid()) {
             f.courseDeg   = parser_.course.deg();

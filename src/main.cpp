@@ -6,7 +6,11 @@
 #include "Menus.h"
 #include "PowerManager.h"
 #include "RaceChronoBle.h"
+#include "Screen.h"
 #include "Ui.h"
+#include "MainScreen.h"
+#include "StatsScreen.h"
+#include "AboutScreen.h"
 #include <esp_sleep.h>
 #include <esp_system.h>
 
@@ -14,7 +18,8 @@ static PowerManager  power;
 static Ui            ui;
 static GpsReceiver   gps(Serial1, cfg::PIN_GPS_RX, cfg::PIN_GPS_TX);
 static RaceChronoBle ble;
-static MenuManager   menus;
+static MenuManager   menus;   // modal menus - drawn on top of the screens
+static ScreenManager screens; // main screens - switched with the encoder
 
 static Button  userKey(cfg::PIN_USER_KEY, cfg::USER_HOLD_MS);
 static Button  centerKey(cfg::PIN_ENCODER_KEY);
@@ -31,17 +36,20 @@ static void shutdownDevice(bool powerOff) {
     else power.deepSleep();
 }
 
-static void resetStats() {
-    gps.resetStats();
-    ble.resetStats();
-}
-
 static void handleInput(uint32_t now) {
-    // always read the encoder so transitions don't accumulate; the closed menu ignores them
-    menus.rotate(encoder.takeTransitions(), now);
+    // Always read the encoder so transitions don't accumulate
+    // A menu is open - it turns the menu, otherwise it switches screens
+    const int32_t turns = encoder.takeTransitions();
+    if (menus.isOpen()) {
+        menus.rotate(turns, now);
+        screens.discardRotation();
+    } else {
+        screens.rotate(turns, now);
+    }
 
     switch (userKey.update(now)) {
         case Button::Event::LongPress:
+            // Holding USER opens the power menu on any screen
             if (!menus.isOpen()) {
                 menus.open(makePowerMenu(shutdownDevice));
                 Serial.println("Power menu opened");
@@ -49,15 +57,28 @@ static void handleInput(uint32_t now) {
             break;
         case Button::Event::ShortPress:
             if (menus.isOpen()) menus.back(now);
-            else                resetStats();
+            else screens.userShort(now);
             break;
         default:
             break;
     }
 
     if (centerKey.update(now) == Button::Event::Pressed) {
-        menus.select(now);   // does nothing when the menu is closed.
+        if (menus.isOpen()) menus.select(now);
+        else screens.encoderPress(now);
     }
+}
+
+static UiStatus makeStatus() {
+    UiStatus st;
+    BatteryStatus battery;
+    if (power.getBatteryStatus(battery)) {
+        st.batteryVoltageMv = battery.voltageMv;
+        st.batteryCharging = battery.charging;
+    }
+    st.bleConnected = ble.connected();
+    st.gpsRateHz = gps.rateHz();
+    return st;
 }
 
 void setup() {
@@ -70,7 +91,6 @@ void setup() {
     ui.drawSplash(); // SplashScreen
 
     power.begin();
-
     userKey.begin();
     centerKey.begin();
     encoder.begin();
@@ -82,6 +102,12 @@ void setup() {
 
     gps.onEpoch([](const GpsFix& fix) { ble.publish(fix); });
     ble.begin(cfg::BLE_NAME);
+
+    // Screens are switched in the order they were added. New screen - new Screen subclass.
+    screens.add(std::make_shared<MainScreen>());
+    screens.add(std::make_shared<StatsScreen>(gps, ble));
+    screens.add(std::make_shared<AboutScreen>());
+    screens.start(millis());
 
     Serial.println("System ready");
 
@@ -96,38 +122,31 @@ void loop() {
     menus.update(now);
 
     static uint32_t lastDraw = 0;
-    const uint32_t period = menus.isOpen() ? cfg::UI_MENU_PERIOD_MS : cfg::UI_PERIOD_MS;
+    const bool menuOpen = menus.isOpen();
+    const uint32_t period = menuOpen ? cfg::UI_MENU_PERIOD_MS : cfg::UI_PERIOD_MS;
+    // After a screen change or a button press redraw right away, don't wait for the period.
+    const bool urgent = !menuOpen && screens.takeRedraw();
 
-    if (now - lastDraw >= period) {
+    if (urgent || now - lastDraw >= period) {
         lastDraw = now;
-        if (menus.isOpen()) {
+        if (menuOpen) {
             menus.draw(ui);
         } else {
-            UiStatus st;
-            BatteryStatus battery;
-            if (power.getBatteryStatus(battery)) {
-                st.batteryVoltageMv = battery.voltageMv;
-                st.batteryCharging = battery.charging;
-            } else {
-                st.batteryVoltageMv = 0;
-                st.batteryCharging = false;
-            }
-            st.bleConnected = ble.connected();
-            st.gpsRateHz    = gps.rateHz();
-            ui.drawMain(gps.fix(), st);
+            const UiStatus st = makeStatus();
+            screens.draw(ui, ScreenContext{gps.fix(), st, now});
         }
     }
 
     // temp stats
-    static uint32_t lastStats = 0;
-    if (now - lastStats >= 1000) {
-        lastStats = now;
-        Serial.printf("GPS valid=%lu invalid=%lu rate=%.1fHz | BLE sent=%lu failed=%lu connected=%d\n",
-                      (unsigned long)gps.validCount(), (unsigned long)gps.invalidCount(),
-                      gps.rateHz(),
-                      (unsigned long)ble.sentCount(), (unsigned long)ble.failedCount(),
-                      (int)ble.connected());
-    }
+    // static uint32_t lastStats = 0;
+    // if (now - lastStats >= 1000) {
+    //     lastStats = now;
+    //     Serial.printf("GPS valid=%lu invalid=%lu rate=%.1fHz | BLE sent=%lu failed=%lu connected=%d\n",
+    //                   (unsigned long)gps.validCount(), (unsigned long)gps.invalidCount(),
+    //                   gps.rateHz(),
+    //                   (unsigned long)ble.sentCount(), (unsigned long)ble.failedCount(),
+    //                   (int)ble.connected());
+    // }
 
     delay(1);
 }

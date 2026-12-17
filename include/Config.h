@@ -13,7 +13,26 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// Defined at build time by scripts/git_info.py. The fallbacks are used when building without it.
+#ifndef GIT_VERSION
+#define GIT_VERSION "dev"
+#endif
+#ifndef GIT_COMMIT
+#define GIT_COMMIT "unknown"
+#endif
+#ifndef GIT_DATE
+#define GIT_DATE "unknown"
+#endif
+
 namespace cfg {
+
+// ---------- Firmware info (About screen) ----------
+constexpr const char* FW_NAME       = "SRT-Chrono";
+constexpr const char* FW_VERSION    = GIT_VERSION;
+constexpr const char* FW_COMMIT     = GIT_COMMIT;
+constexpr const char* FW_DATE       = GIT_DATE;
+constexpr const char* HW_NAME       = "T-Embed";
+
 
 // ---------- Power / I2C ----------
 constexpr int PIN_I2C_SDA   = 8;
@@ -51,6 +70,6 @@ constexpr uint32_t      BLE_TIME_REFRESH_MS     = 5000;         // re-notificati
 constexpr uint8_t   BACKLIGHT               = 180;
 constexpr uint32_t  UI_PERIOD_MS            = 250;
 constexpr uint32_t  UI_MENU_PERIOD_MS       = 100;
-constexpr uint32_t  SPLASH_SCREEN_DELAY_MS  = 2000;
+constexpr uint32_t  SPLASH_SCREEN_DELAY_MS  = 3000;
 
 }  // namespace cfg

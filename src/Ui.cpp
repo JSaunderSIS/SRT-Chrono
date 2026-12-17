@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include <LilyGo_LovyanGFX.h>
+#include <algorithm>
 #include "SplashScreen.h"
 
 namespace {
@@ -7,27 +8,15 @@ namespace {
 LilyGo_T_Embed_CC1101 display;
 LGFX_Sprite sprite(&display);
 
-constexpr uint16_t C_BG     = 0x0861;
-constexpr uint16_t C_PANEL  = 0x10A3;
-constexpr uint16_t C_PANEL2 = 0x1945;
-constexpr uint16_t C_WHITE  = 0xFFFF;
-constexpr uint16_t C_MUTED  = 0x8D13;
-constexpr uint16_t C_GREEN  = 0x3F6D;
-constexpr uint16_t C_RED    = 0xF986;
-constexpr uint16_t C_CYAN   = 0x5DFF;
-constexpr uint16_t C_YELLOW = 0xFFE0;
-
-void drawLabel(const char* text, int x, int y) {
-    sprite.setFont(&fonts::Font2);
-    sprite.setTextColor(C_MUTED);
-    sprite.drawString(text, x, y);
-}
-
-void drawValue(const char* text, int x, int y, uint16_t color) {
-    sprite.setFont(&fonts::Font2);
-    sprite.setTextColor(color);
-    sprite.drawString(text, x, y);
-}
+constexpr uint16_t C_BG     = color::Bg;
+constexpr uint16_t C_PANEL  = color::Panel;
+constexpr uint16_t C_PANEL2 = color::Panel2;
+constexpr uint16_t C_WHITE  = color::White;
+constexpr uint16_t C_MUTED  = color::Muted;
+constexpr uint16_t C_GREEN  = color::Green;
+constexpr uint16_t C_RED    = color::Red;
+constexpr uint16_t C_CYAN   = color::Cyan;
+constexpr uint16_t C_YELLOW = color::Yellow;
 
 void drawBattery(int y, uint16_t voltageMv, bool charging) {
     // Voltage-based level estimation
@@ -126,79 +115,95 @@ void Ui::sleep() {
     display.setBrightness(0);
 }
 
-void Ui::drawMain(const GpsFix& fix, const UiStatus& st) {
+int Ui::width() const {
+    return display.width();
+}
+
+int Ui::height() const {
+    return display.height();
+}
+
+static const lgfx::IFont* fontFor(Font f) {
+    switch (f) {
+        case Font::Medium: return &fonts::Font4;
+        case Font::Big: return &fonts::Font6;
+        default: return &fonts::Font2;
+    }
+}
+
+// ---------------------------------------------------------------- Screen frame
+
+void Ui::beginFrame(const FrameHeader& h) {
     const int W = display.width();
-    const int H = display.height();
-    char value[24];
 
     sprite.fillScreen(C_BG);
 
-    // Title
+    // Title bar (common to all screens)
     sprite.fillRect(0, 0, W, 27, C_PANEL);
     sprite.fillRect(0, 26, W, 2, C_GREEN);
 
     sprite.setFont(&fonts::Font2);
     sprite.setTextColor(C_WHITE);
-    sprite.drawString("SRT-Chrono", 9, 6);
+    sprite.drawString(h.title, 9, 6);
 
     // GPS in the center, color indicates the state.
-    sprite.setTextColor(fix.valid ? C_GREEN : C_RED);
+    sprite.setTextColor(h.gpsValid ? C_GREEN : C_RED);
     sprite.drawCentreString("GPS", W / 2, 6);
 
+    // Screen indicator: dots between "GPS" and the battery
+    if (h.pageCount > 1) {
+        constexpr int AREA_L = 182, AREA_R = 228;
+        if (h.pageCount <= 8) {
+            const int pitch = std::min<int>(12, (AREA_R - AREA_L) / (int)h.pageCount);
+            const int total = pitch * ((int)h.pageCount - 1);
+            const int x0 = (AREA_L + AREA_R) / 2 - total / 2;
+            for (size_t i = 0; i < h.pageCount; ++i) {
+                if (i == h.page) sprite.fillCircle(x0 + (int)i * pitch, 13, 3, C_CYAN);
+                else sprite.fillCircle(x0 + (int)i * pitch, 13, 2, C_MUTED);
+            }
+        } else {
+            // too many screens for dots - show "n/N"
+            char buf[12];
+            snprintf(buf, sizeof(buf), "%u/%u", (unsigned)(h.page + 1), (unsigned)h.pageCount);
+            sprite.setTextColor(C_MUTED);
+            sprite.drawCentreString(buf, (AREA_L + AREA_R) / 2, 6);
+        }
+    }
+
     // Battery on the right
-    drawBattery(7, st.batteryVoltageMv, st.batteryCharging);
-    
+    if (h.status) drawBattery(7, h.status->batteryVoltageMv, h.status->batteryCharging);
+
     // sprite.setTextColor(C_MUTED);
     // sprite.drawString("GPS", W - 65, 6);
-    // sprite.fillCircle(W - 10, 13, 4, fix.valid ? C_GREEN : C_RED);
+    // sprite.fillCircle(W - 10, 13, 4, h.gpsValid ? C_GREEN : C_RED);
+}
 
-    // Speed
-    sprite.fillRoundRect(7, 35, 185, 87, 8, C_PANEL);
-    drawLabel("VEHICLE SPEED", 17, 43);
-
-    snprintf(value, sizeof(value), "%.1f", fix.valid ? fix.speedKmh : 0.0);
-    sprite.setFont(&fonts::Font6);
-    sprite.setTextColor(fix.valid ? C_WHITE : C_MUTED);
-    sprite.drawString(value, 15, 63);
-
-    sprite.setFont(&fonts::Font2);
-    sprite.setTextColor(C_GREEN);
-    sprite.drawString("km/h", 145, 104);
-
-    // Satellites / HDOP
-    sprite.fillRoundRect(199, 35, W - 206, 87, 8, C_PANEL);
-    drawLabel("SATELLITES", 208, 43);
-
-    snprintf(value, sizeof(value), "%u", (unsigned)fix.satellites);
-    sprite.setFont(&fonts::Font6);
-    sprite.setTextColor(C_CYAN);
-    sprite.drawString(value, 208, 63);
-
-    drawLabel("HDOP", 208, 104);
-    snprintf(value, sizeof(value), "%.1f", fix.hdopValid ? fix.hdop : 0.0);
-    drawValue(value, 258, 104, C_WHITE);
-
-    // Bottom panels
-    const int bottomY = 129;
-    const int bottomH = H - bottomY - 5;
-    sprite.fillRoundRect(7,   bottomY, 98,      bottomH, 5, C_PANEL2);
-    sprite.fillRoundRect(111, bottomY, 98,      bottomH, 5, C_PANEL2);
-    sprite.fillRoundRect(215, bottomY, W - 222, bottomH, 5, C_PANEL2);
-
-    drawLabel("GPS RATE", 13, bottomY + 3);
-    snprintf(value, sizeof(value), "%.1f Hz", st.gpsRateHz);
-    drawValue(value, 13, bottomY + 17,
-              st.gpsRateHz >= cfg::GPS_RATE_HZ - 0.5f ? C_GREEN : C_YELLOW);
-
-    drawLabel("ALTITUDE", 117, bottomY + 3);
-    snprintf(value, sizeof(value), "%.0f m", fix.altitude);
-    drawValue(value, 117, bottomY + 17, C_WHITE);
-
-    drawLabel("BLE", 221, bottomY + 3);
-    drawValue(st.bleConnected ? "ONLINE" : "WAIT", 221, bottomY + 17,
-              st.bleConnected ? C_GREEN : C_RED);
-
+void Ui::endFrame() {
     sprite.pushSprite(0, 0);
+}
+
+// ---------------------------------------------------------------- Primitives
+
+void Ui::panel(int x, int y, int w, int h, uint16_t fill, int radius) {
+    sprite.fillRoundRect(x, y, w, h, radius, fill);
+}
+
+void Ui::text(const char* str, int x, int y, uint16_t col, Font font, Align align) {
+    sprite.setFont(fontFor(font));
+    sprite.setTextColor(col);
+    switch (align) {
+        case Align::Center: sprite.drawCentreString(str, x, y); break;
+        case Align::Right: sprite.drawRightString(str, x, y); break;
+        default: sprite.drawString(str, x, y); break;
+    }
+}
+
+void Ui::label(const char* str, int x, int y) {
+    text(str, x, y, C_MUTED, Font::Small);
+}
+
+int Ui::textWidth(const char* str, Font font) {
+    return sprite.textWidth(str, fontFor(font));
 }
 
 void Ui::drawDialog(const DialogView& v) {
