@@ -1,0 +1,16 @@
+BasedOnStyle: Google
+AlignConsecutiveAssignments:
+  Enabled: true
+  AcrossEmptyLines: true
+  AcrossComments: true
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossEmptyLines: true
+  AcrossComments: true
+  AlignFunctionDeclarations: false
+  PadOperators: true
+ColumnLimit: 120
+IncludeBlocks: Merge
+IndentAccessModifiers: true
+IndentWidth: 4
+SpacesBeforeTrailingComments: 1
