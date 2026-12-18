@@ -25,15 +25,15 @@ bool PowerManager::begin() {
         return false;
     }
 
-    ppm.setSysPowerDownVoltage(3300); // BQ25896 configuration
-    ppm.setInputCurrentLimit(500); // USB input current limit
-    ppm.disableCurrentLimitPin(); // Disable hardware ILIM pin
-    ppm.setChargeTargetVoltage(4208); // Battery charge voltage
-    ppm.setPrechargeCurr(64);// Precharge current
-    ppm.setChargerConstantCurr(512); // Charge current: 512 mA
+    ppm.setSysPowerDownVoltage(3300);             // BQ25896 configuration
+    ppm.setInputCurrentLimit(500);                // USB input current limit
+    ppm.disableCurrentLimitPin();                 // Disable hardware ILIM pin
+    ppm.setChargeTargetVoltage(4208);             // Battery charge voltage
+    ppm.setPrechargeCurr(64);                     // Precharge current
+    ppm.setChargerConstantCurr(512);              // Charge current: 512 mA
     ppm.enableMeasure(PowersBQ25896::CONTINUOUS); // Enable continuous ADC measurements
-    ppm.disableOTG(); // Disable OTG mode
-    ppm.enableCharge(); // Enable charging
+    ppm.disableOTG();                             // Disable OTG mode
+    ppm.enableCharge();                           // Enable charging
 
     return true;
 }
@@ -46,7 +46,7 @@ bool PowerManager::getBatteryStatus(BatteryStatus& status) {
     }
 
     status.voltageMv = ppm.getBattVoltage();
-    status.charging = ppm.isCharging();
+    status.charging  = ppm.isCharging();
     // status.usbConnected = ppm.isVbusIn();
 
     if (status.voltageMv == 0) {

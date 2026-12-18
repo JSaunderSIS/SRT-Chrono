@@ -11,14 +11,14 @@ void Button::begin() {
     raw_ = stable_ = (digitalRead(pin_) == (activeLow_ ? LOW : HIGH));
     // The button could have been held since boot (e.g., after wake-up):
     // we don't generate Pressed, LongPress, or ShortPress from that.
-    longFired_ = stable_;
+    longFired_     = stable_;
     changedAt_ = pressedAt_ = millis();
 }
 
 Button::Event Button::update(uint32_t now) {
     const bool active = (digitalRead(pin_) == (activeLow_ ? LOW : HIGH));
     if (active != raw_) {
-        raw_ = active;
+        raw_       = active;
         changedAt_ = now;
     }
 
@@ -29,7 +29,7 @@ Button::Event Button::update(uint32_t now) {
         if (stable_) {
             pressedAt_ = now;
             longFired_ = false;
-            ev = Event::Pressed;
+            ev         = Event::Pressed;
         } else if (!longFired_) {
             ev = Event::ShortPress;
         }
@@ -37,7 +37,7 @@ Button::Event Button::update(uint32_t now) {
 
     if (stable_ && !longFired_ && longMs_ != 0 && now - pressedAt_ >= longMs_) {
         longFired_ = true;
-        ev = Event::LongPress;
+        ev         = Event::LongPress;
     }
     return ev;
 }
@@ -47,13 +47,8 @@ Button::Event Button::update(uint32_t now) {
 namespace {
 // Index: (prev << 2) | cur, state = (A << 1) | B.
 // Invalid transitions (bounce) gives 0.
-static const DRAM_ATTR int8_t kQuadTable[16] = {
-     0, -1,  1,  0,
-     1,  0,  0, -1,
-    -1,  0,  0,  1,
-     0,  1, -1,  0
-};
-}  // namespace
+static const DRAM_ATTR int8_t kQuadTable[16] = {0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0};
+} // namespace
 
 Encoder::Encoder(int pinA, int pinB) : pinA_(pinA), pinB_(pinB) {}
 
@@ -65,23 +60,21 @@ void Encoder::begin() {
     attachInterruptArg(pinB_, &Encoder::isr, this, CHANGE);
 }
 
-void IRAM_ATTR Encoder::isr(void* arg) {
-    static_cast<Encoder*>(arg)->handle();
-}
+void IRAM_ATTR Encoder::isr(void* arg) { static_cast<Encoder*>(arg)->handle(); }
 
 void IRAM_ATTR Encoder::handle() {
     const uint8_t cur = (gpio_get_level((gpio_num_t)pinA_) << 1) | gpio_get_level((gpio_num_t)pinB_);
     portENTER_CRITICAL_ISR(&mux_);
     const uint8_t prev = prev_;
-    count_ = count_ + kQuadTable[(prev << 2) | cur];
-    prev_ = cur;
+    count_             = count_ + kQuadTable[(prev << 2) | cur];
+    prev_              = cur;
     portEXIT_CRITICAL_ISR(&mux_);
 }
 
 int32_t Encoder::takeTransitions() {
     portENTER_CRITICAL(&mux_);
     const int32_t v = count_;
-    count_ = 0;
+    count_          = 0;
     portEXIT_CRITICAL(&mux_);
     return v;
 }

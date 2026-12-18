@@ -12,39 +12,39 @@ constexpr uint16_t Green  = 0x3F6D;
 constexpr uint16_t Red    = 0xF986;
 constexpr uint16_t Cyan   = 0x5DFF;
 constexpr uint16_t Yellow = 0xFFE0;
-}  // namespace color
+} // namespace color
 
 // Font sizes. Big contains only digits and the characters
 enum class Font : uint8_t { Small, Medium, Big };
 enum class Align : uint8_t { Left, Center, Right };
 
 struct UiStatus {
-    bool  bleConnected          = false;
-    float gpsRateHz             = 0;
-    uint16_t batteryVoltageMv   = 0;
-    bool batteryCharging        = false;
+        bool     bleConnected     = false;
+        float    gpsRateHz        = 0;
+        uint16_t batteryVoltageMv = 0;
+        bool     batteryCharging  = false;
 };
 
 // Data for the title bar. It is drawn the same way on top of every screen
 struct FrameHeader {
-    const char* title       = "";
-    bool gpsValid           = false;
-    const UiStatus* status  = nullptr;
-    size_t page             = 0;        // current screen index
-    size_t pageCount        = 1;        // total number of screens (the indicator is drawn when > 1)
+        const char*     title     = "";
+        bool            gpsValid  = false;
+        const UiStatus* status    = nullptr;
+        size_t          page      = 0; // current screen index
+        size_t          pageCount = 1; // total number of screens (the indicator is drawn when > 1)
 };
 
 struct DialogButton {
-    const char* label;
-    bool danger;        // selected button is red, otherwise green
+        const char* label;
+        bool        danger; // selected button is red, otherwise green
 };
 
 struct DialogView {
-    const char* title               = "";
-    const char* message             = ""; // may be empty
-    const DialogButton* buttons     = nullptr;
-    size_t buttonCount              = 0;
-    size_t selected                 = 0;
+        const char*         title       = "";
+        const char*         message     = ""; // may be empty
+        const DialogButton* buttons     = nullptr;
+        size_t              buttonCount = 0;
+        size_t              selected    = 0;
 };
 
 // Rendering. The display library is included only in Ui.cpp.
@@ -53,26 +53,27 @@ struct DialogView {
 // and endFrame() pushes the frame to the display. ScreenManager does this - a screen only implements draw().
 // New screen - Screen subclass; new menu - Menu subclass.
 class Ui {
-public:
-    // Top of the content area below the title bar.
-    static constexpr int CONTENT_TOP = 35;
+    public:
+        // Top of the content area below the title bar.
+        static constexpr int CONTENT_TOP = 35;
 
-    bool begin();
-    int width() const;
-    int height() const;
+        bool begin();
+        int width() const;
+        int height() const;
 
-    void drawMessage(const char* text);
-    void drawSplash();
-    void drawDialog(const DialogView& view); // modal dialog with a row of buttons (up to ~3)
-    void sleep(); // turn off the backlight
+        void drawMessage(const char* text);
+        void drawSplash();
+        void drawDialog(const DialogView& view); // modal dialog with a row of buttons (up to ~3)
+        void sleep();                            // turn off the backlight
 
-    // Screen frame
-    void beginFrame(const FrameHeader& header);
-    void endFrame();
+        // Screen frame
+        void beginFrame(const FrameHeader& header);
+        void endFrame();
 
-    // Primitives for screens
-    void panel(int x, int y, int w, int h, uint16_t fill = color::Panel, int radius = 8);
-    void text(const char* str, int x, int y, uint16_t col = color::White, Font font = Font::Small, Align align = Align::Left);
-    void label(const char* str, int x, int y); // muted caption (Small, Muted)
-    int textWidth(const char* str, Font font = Font::Small);
+        // Primitives for screens
+        void panel(int x, int y, int w, int h, uint16_t fill = color::Panel, int radius = 8);
+        void text(const char* str, int x, int y, uint16_t col = color::White, Font font = Font::Small,
+                  Align align = Align::Left);
+        void label(const char* str, int x, int y); // muted caption (Small, Muted)
+        int textWidth(const char* str, Font font = Font::Small);
 };

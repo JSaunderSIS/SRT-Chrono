@@ -20,8 +20,10 @@ void ListMenu::onSelect(uint32_t) {
     }
 
     const auto& action = items_[selected_].action;
-    if (action) action(manager());
-    else close();
+    if (action)
+        action(manager());
+    else
+        close();
 }
 
 void ListMenu::draw(Ui& ui) {
@@ -44,14 +46,14 @@ void ListMenu::draw(Ui& ui) {
 std::shared_ptr<Menu> makeConfirmMenu(std::string title, std::string message, std::function<void()> onYes) {
     std::vector<MenuItem> items;
     items.push_back({"NO", nullptr, MenuItem::Style::Normal});
-    items.push_back({"YES", [onYes](MenuManager& m) {
-                        m.close();
-                        if (onYes) onYes();
-                    },
-                    MenuItem::Style::Danger});
+    items.push_back({"YES",
+                     [onYes](MenuManager& m) {
+                         m.close();
+                         if (onYes) onYes();
+                     },
+                     MenuItem::Style::Danger});
 
-    return std::make_shared<ListMenu>(std::move(title), std::move(items),
-                                      std::move(message), 0);
+    return std::make_shared<ListMenu>(std::move(title), std::move(items), std::move(message), 0);
 }
 
 std::shared_ptr<Menu> makePowerMenu(std::function<void(bool powerOff)> onShutdown) {
@@ -59,14 +61,15 @@ std::shared_ptr<Menu> makePowerMenu(std::function<void(bool powerOff)> onShutdow
 
     items.push_back({"SLEEP", [onShutdown](MenuManager&) { onShutdown(false); }, MenuItem::Style::Normal});
 
-    items.push_back({"POWER OFF", [onShutdown](MenuManager& m) {
-                                if (cfg::CONFIRM_POWER_OFF) {
-                                    m.open(makeConfirmMenu("POWER OFF", "Are you sure?", [onShutdown] { onShutdown(true); }));
-                                } else {
-                                    onShutdown(true);
-                                }
-                            },
-                            MenuItem::Style::Danger});
+    items.push_back({"POWER OFF",
+                     [onShutdown](MenuManager& m) {
+                         if (cfg::CONFIRM_POWER_OFF) {
+                             m.open(makeConfirmMenu("POWER OFF", "Are you sure?", [onShutdown] { onShutdown(true); }));
+                         } else {
+                             onShutdown(true);
+                         }
+                     },
+                     MenuItem::Style::Danger});
 
     return std::make_shared<ListMenu>("POWER MENU", std::move(items), "", 0);
 }

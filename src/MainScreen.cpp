@@ -1,12 +1,12 @@
 #include "MainScreen.h"
 
 void MainScreen::draw(Ui& ui, const ScreenContext& ctx) {
-    const GpsFix& fix = ctx.fix;
-    const UiStatus& st = ctx.status;
+    const GpsFix&   fix = ctx.fix;
+    const UiStatus& st  = ctx.status;
 
-    const int W = ui.width();
-    const int H = ui.height();
-    char value[24];
+    const int       W   = ui.width();
+    const int       H   = ui.height();
+    char            value[24];
 
     // Speed
     ui.panel(7, 35, 185, 87, color::Panel);

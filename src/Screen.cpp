@@ -7,8 +7,8 @@ void ScreenManager::add(ScreenPtr screen) {
 void ScreenManager::start(uint32_t now) {
     if (screens_.empty()) return;
     current_ = 0;
-    acc_ = 0;
-    dirty_ = true;
+    acc_     = 0;
+    dirty_   = true;
     screens_[current_]->onEnter(now);
 }
 
@@ -33,8 +33,8 @@ void ScreenManager::rotate(int32_t transitions, uint32_t now) {
 
     acc_ += transitions;
 
-    constexpr int32_t N = cfg::ENCODER_TRANSITIONS_PER_MOVE;
-    int32_t steps = 0;
+    constexpr int32_t N     = cfg::ENCODER_TRANSITIONS_PER_MOVE;
+    int32_t           steps = 0;
     while (acc_ >= N) {
         acc_ -= N;
         ++steps;
@@ -45,8 +45,8 @@ void ScreenManager::rotate(int32_t transitions, uint32_t now) {
     }
     if (steps == 0) return;
 
-    const int32_t n = (int32_t)screens_.size();
-    int32_t next = ((int32_t)current_ + steps) % n;
+    const int32_t n    = (int32_t)screens_.size();
+    int32_t       next = ((int32_t)current_ + steps) % n;
     if (next < 0) next += n;
     switchTo((size_t)next, now);
 }
@@ -67,13 +67,13 @@ void ScreenManager::encoderPress(uint32_t now) {
 
 bool ScreenManager::takeRedraw() {
     const bool d = dirty_;
-    dirty_ = false;
+    dirty_       = false;
     return d;
 }
 
 void ScreenManager::draw(Ui& ui, const ScreenContext& ctx) {
     if (screens_.empty()) return;
-    Screen& s = *screens_[current_];
+    Screen&     s = *screens_[current_];
 
     FrameHeader header;
     header.title     = s.title();

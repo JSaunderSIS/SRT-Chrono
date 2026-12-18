@@ -7,12 +7,12 @@ void drawRow(Ui& ui, int px, int pw, int y, const char* key, const char* value) 
     ui.text(value, px + pw - 12, y, color::White, Font::Small, Align::Right);
 }
 
-}  // namespace
+} // namespace
 
 void AboutScreen::draw(Ui& ui, const ScreenContext&) {
     const int W = ui.width();
     const int H = ui.height();
-    char value[32];
+    char      value[32];
 
     const int x = 7;
     const int y = Ui::CONTENT_TOP;
@@ -24,7 +24,7 @@ void AboutScreen::draw(Ui& ui, const ScreenContext&) {
     ui.text(cfg::FW_NAME, x + 12, y + 6, color::White, Font::Medium);
     ui.label("https://github.com/JSaunderSIS/SRT-Chrono", x + 12, y + 32);
 
-    int row = y + 52;
+    int           row   = y + 52;
     constexpr int PITCH = 15;
 
     drawRow(ui, x, w, row, "Version", cfg::FW_VERSION);
@@ -39,7 +39,6 @@ void AboutScreen::draw(Ui& ui, const ScreenContext&) {
     drawRow(ui, x, w, row, "Board", cfg::HW_NAME);
     row += PITCH;
 
-    snprintf(value, sizeof(value), "%u Hz @ %lu", (unsigned)cfg::GPS_RATE_HZ,
-            (unsigned long)cfg::GPS_WORK_BAUD);
+    snprintf(value, sizeof(value), "%u Hz @ %lu", (unsigned)cfg::GPS_RATE_HZ, (unsigned long)cfg::GPS_WORK_BAUD);
     drawRow(ui, x, w, row, "GNSS", value);
 }

@@ -1,40 +1,37 @@
 #pragma once
-#include "Menu.h"
-#include "Ui.h"
 #include <functional>
 #include <string>
+#include "Menu.h"
+#include "Ui.h"
 
 struct MenuItem {
-    enum class Style : uint8_t {
-        Normal,
-        Danger
-    };
+        enum class Style : uint8_t { Normal, Danger };
 
-    std::string label;
+        std::string                       label;
 
-    // Action when an item is selected. nullptr - just close the menu.
-    // The action can open other menus: m.open(...), m.close(), m.closeAll().
-    std::function<void(MenuManager&)> action;
+        // Action when an item is selected. nullptr - just close the menu.
+        // The action can open other menus: m.open(...), m.close(), m.closeAll().
+        std::function<void(MenuManager&)> action;
 
-    Style style = Style::Normal;
+        Style                             style = Style::Normal;
 };
 
 // Generic "title [+ message] + row of buttons" menu.
 // Encoder - selection, press - confirm, USER - cancel.
 class ListMenu : public Menu {
-public:
-    ListMenu(std::string title, std::vector<MenuItem> items, std::string message = "", size_t initialSelection = 0);
+    public:
+        ListMenu(std::string title, std::vector<MenuItem> items, std::string message = "", size_t initialSelection = 0);
 
-    void onRotate(int direction, uint32_t now) override;
-    void onSelect(uint32_t now) override;
-    void draw(Ui& ui) override;
+        void onRotate(int direction, uint32_t now) override;
+        void onSelect(uint32_t now) override;
+        void draw(Ui& ui) override;
 
-private:
-    std::string title_;
-    std::string message_;
-    std::vector<MenuItem> items_;
-    std::vector<DialogButton> buttons_;
-    size_t selected_ = 0;
+    private:
+        std::string               title_;
+        std::string               message_;
+        std::vector<MenuItem>     items_;
+        std::vector<DialogButton> buttons_;
+        size_t                    selected_ = 0;
 };
 
 // ---- Ready-made menus ----

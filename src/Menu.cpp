@@ -25,13 +25,13 @@ void MenuManager::applyPending(uint32_t now) {
                 case OpType::Push:
                     op.menu->manager_ = this;
                     stack_.push_back(op.menu);
-                    acc_ = 0;
+                    acc_          = 0;
                     lastActivity_ = now;
                     op.menu->onOpen(now);
                     break;
                 case OpType::Pop:
                     if (!stack_.empty()) stack_.pop_back();
-                    acc_ = 0;
+                    acc_          = 0;
                     lastActivity_ = now;
                     break;
                 case OpType::PopAll:
@@ -53,9 +53,9 @@ void MenuManager::rotate(int32_t transitions, uint32_t now) {
     lastActivity_ = now;
     acc_ += transitions;
 
-    MenuPtr top = stack_.back(); // keep ownership during call
-    constexpr int32_t N = cfg::ENCODER_TRANSITIONS_PER_MOVE;
-    while (acc_ >=  N) {
+    MenuPtr           top = stack_.back(); // keep ownership during call
+    constexpr int32_t N   = cfg::ENCODER_TRANSITIONS_PER_MOVE;
+    while (acc_ >= N) {
         acc_ -= N;
         top->onRotate(+1, now);
     }
@@ -70,7 +70,7 @@ void MenuManager::rotate(int32_t transitions, uint32_t now) {
 void MenuManager::select(uint32_t now) {
     if (stack_.empty()) return;
     lastActivity_ = now;
-    MenuPtr top = stack_.back();
+    MenuPtr top   = stack_.back();
     top->onSelect(now);
     applyPending(now);
 }
@@ -78,7 +78,7 @@ void MenuManager::select(uint32_t now) {
 void MenuManager::back(uint32_t now) {
     if (stack_.empty()) return;
     lastActivity_ = now;
-    MenuPtr top = stack_.back();
+    MenuPtr top   = stack_.back();
     top->onBack(now);
     applyPending(now);
 }

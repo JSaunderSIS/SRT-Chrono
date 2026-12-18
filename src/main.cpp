@@ -1,18 +1,18 @@
 #include <Arduino.h>
+#include <esp_sleep.h>
+#include <esp_system.h>
+#include "AboutScreen.h"
 #include "Config.h"
 #include "GpsReceiver.h"
 #include "Input.h"
+#include "MainScreen.h"
 #include "Menu.h"
 #include "Menus.h"
 #include "PowerManager.h"
 #include "RaceChronoBle.h"
 #include "Screen.h"
-#include "Ui.h"
-#include "MainScreen.h"
 #include "StatsScreen.h"
-#include "AboutScreen.h"
-#include <esp_sleep.h>
-#include <esp_system.h>
+#include "Ui.h"
 
 static PowerManager  power;
 static Ui            ui;
@@ -21,9 +21,9 @@ static RaceChronoBle ble;
 static MenuManager   menus;   // modal menus - drawn on top of the screens
 static ScreenManager screens; // main screens - switched with the encoder
 
-static Button  userKey(cfg::PIN_USER_KEY, cfg::USER_HOLD_MS);
-static Button  centerKey(cfg::PIN_ENCODER_KEY);
-static Encoder encoder(cfg::PIN_ENCODER_A, cfg::PIN_ENCODER_B);
+static Button        userKey(cfg::PIN_USER_KEY, cfg::USER_HOLD_MS);
+static Button        centerKey(cfg::PIN_ENCODER_KEY);
+static Encoder       encoder(cfg::PIN_ENCODER_A, cfg::PIN_ENCODER_B);
 
 static void shutdownDevice(bool powerOff) {
     Serial.println(powerOff ? "Entering POWER OFF mode" : "Entering SLEEP mode");
@@ -32,8 +32,10 @@ static void shutdownDevice(bool powerOff) {
     gps.stop();
     ui.sleep();
 
-    if (powerOff) power.powerOff();
-    else power.deepSleep();
+    if (powerOff)
+        power.powerOff();
+    else
+        power.deepSleep();
 }
 
 static void handleInput(uint32_t now) {
@@ -56,28 +58,32 @@ static void handleInput(uint32_t now) {
             }
             break;
         case Button::Event::ShortPress:
-            if (menus.isOpen()) menus.back(now);
-            else screens.userShort(now);
+            if (menus.isOpen())
+                menus.back(now);
+            else
+                screens.userShort(now);
             break;
         default:
             break;
     }
 
     if (centerKey.update(now) == Button::Event::Pressed) {
-        if (menus.isOpen()) menus.select(now);
-        else screens.encoderPress(now);
+        if (menus.isOpen())
+            menus.select(now);
+        else
+            screens.encoderPress(now);
     }
 }
 
 static UiStatus makeStatus() {
-    UiStatus st;
+    UiStatus      st;
     BatteryStatus battery;
     if (power.getBatteryStatus(battery)) {
         st.batteryVoltageMv = battery.voltageMv;
-        st.batteryCharging = battery.charging;
+        st.batteryCharging  = battery.charging;
     }
     st.bleConnected = ble.connected();
-    st.gpsRateHz = gps.rateHz();
+    st.gpsRateHz    = gps.rateHz();
     return st;
 }
 
@@ -122,10 +128,10 @@ void loop() {
     menus.update(now);
 
     static uint32_t lastDraw = 0;
-    const bool menuOpen = menus.isOpen();
-    const uint32_t period = menuOpen ? cfg::UI_MENU_PERIOD_MS : cfg::UI_PERIOD_MS;
+    const bool      menuOpen = menus.isOpen();
+    const uint32_t  period   = menuOpen ? cfg::UI_MENU_PERIOD_MS : cfg::UI_PERIOD_MS;
     // After a screen change or a button press redraw right away, don't wait for the period.
-    const bool urgent = !menuOpen && screens.takeRedraw();
+    const bool      urgent   = !menuOpen && screens.takeRedraw();
 
     if (urgent || now - lastDraw >= period) {
         lastDraw = now;

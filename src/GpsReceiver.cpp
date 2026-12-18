@@ -13,10 +13,12 @@ void GpsReceiver::openSerial(uint32_t baud) {
 bool GpsReceiver::probe(uint32_t baud) {
     openSerial(baud);
     const uint32_t before = parser_.passedChecksum();
-    const uint32_t t0 = millis();
+    const uint32_t t0     = millis();
     while (millis() - t0 < 1500) {
         while (serial_.available()) parser_.encode((char)serial_.read());
-        if (parser_.passedChecksum() - before >= 3) return true; // if at least 3 messages with a valid checksum have been received since the start of the check, we consider the GPS found
+        if (parser_.passedChecksum() - before >= 3)
+            return true; // if at least 3 messages with a valid checksum have been received since the start of the
+                         // check, we consider the GPS found
         delay(5);
     }
     return false;
@@ -28,9 +30,12 @@ bool GpsReceiver::begin() {
     serial_.setRxBufferSize(cfg::GPS_RX_BUFFER); // buffer must be set BEFORE the first begin()
 
     static const uint32_t candidates[] = {cfg::GPS_WORK_BAUD, 9600, 38400, 57600, 19200};
-    uint32_t found = 0;
+    uint32_t              found        = 0;
     for (uint32_t baud : candidates) {
-        if (probe(baud)) { found = baud; break; }
+        if (probe(baud)) {
+            found = baud;
+            break;
+        }
     }
 
     if (!found) { // if not found, simply wait for NMEA at the work baud rate
@@ -60,9 +65,7 @@ bool GpsReceiver::begin() {
     return true;
 }
 
-void GpsReceiver::stop() {
-    serial_.end();
-}
+void GpsReceiver::stop() { serial_.end(); }
 
 // ---------------------------------------------------------------- UBX
 
@@ -92,15 +95,26 @@ void GpsReceiver::sendUBX(uint8_t cls, uint8_t id, const uint8_t* payload, uint1
 // UBX-CFG-PRT, UART1: 8N1, UBX+NMEA, заданная скорость.
 void GpsReceiver::setPortBaud(uint32_t baud) {
     const uint8_t p[20] = {
-        0x01, 0x00,                                   // portID = UART1
-        0x00, 0x00,                                   // txReady
-        0xD0, 0x08, 0x00, 0x00,                       // mode = 0x08D0 (8N1)
-        (uint8_t)(baud),(uint8_t)(baud >> 8),
-        (uint8_t)(baud >> 16), (uint8_t)(baud >> 24), // baudRate
-        0x03, 0x00,                                   // inProtoMask:  UBX + NMEA
-        0x03, 0x00,                                   // outProtoMask: UBX + NMEA
-        0x00, 0x00,                                   // flags
-        0x00, 0x00                                    // reserved
+        0x01,
+        0x00, // portID = UART1
+        0x00,
+        0x00, // txReady
+        0xD0,
+        0x08,
+        0x00,
+        0x00, // mode = 0x08D0 (8N1)
+        (uint8_t)(baud),
+        (uint8_t)(baud >> 8),
+        (uint8_t)(baud >> 16),
+        (uint8_t)(baud >> 24), // baudRate
+        0x03,
+        0x00, // inProtoMask:  UBX + NMEA
+        0x03,
+        0x00, // outProtoMask: UBX + NMEA
+        0x00,
+        0x00, // flags
+        0x00,
+        0x00 // reserved
     };
     sendUBX(0x06, 0x00, p, sizeof(p));
 }
@@ -115,9 +129,12 @@ void GpsReceiver::setNmeaRate(uint8_t nmeaId, uint8_t rate) {
 // UBX-CFG-RATE
 void GpsReceiver::setMeasurementRate(uint16_t periodMs) {
     const uint8_t p[6] = {
-        (uint8_t)(periodMs & 0xFF), (uint8_t)(periodMs >> 8),  // measRate
-        0x01, 0x00,                                            // navRate = 1
-        0x01, 0x00                                             // timeRef = GPS
+        (uint8_t)(periodMs & 0xFF),
+        (uint8_t)(periodMs >> 8), // measRate
+        0x01,
+        0x00, // navRate = 1
+        0x01,
+        0x00 // timeRef = GPS
     };
     sendUBX(0x06, 0x08, p, sizeof(p));
 }
@@ -125,30 +142,30 @@ void GpsReceiver::setMeasurementRate(uint16_t periodMs) {
 // UBX-CFG-NAV5: only changing dynModel (mask 0x0001), 4 = automotive
 void GpsReceiver::setAutomotiveModel() {
     uint8_t p[36] = {0};
-    p[0] = 0x01;
-    p[2] = 0x04;
+    p[0]          = 0x01;
+    p[2]          = 0x04;
     sendUBX(0x06, 0x24, p, sizeof(p));
 }
 
 // UBX-CFG-CFG: save the current configuration to BBR/Flash
 void GpsReceiver::saveConfig() {
     const uint8_t p[13] = {
-        0x00, 0x00, 0x00, 0x00,   // clearMask
-        0x1F, 0x1F, 0x00, 0x00,   // saveMask (ioPort, msgConf, infMsg, navConf, rxmConf, ...)
-        0x00, 0x00, 0x00, 0x00,   // loadMask
-        0x17                      // deviceMask: BBR | Flash | EEPROM | SPI flash
+        0x00, 0x00, 0x00, 0x00, // clearMask
+        0x1F, 0x1F, 0x00, 0x00, // saveMask (ioPort, msgConf, infMsg, navConf, rxmConf, ...)
+        0x00, 0x00, 0x00, 0x00, // loadMask
+        0x17                    // deviceMask: BBR | Flash | EEPROM | SPI flash
     };
     sendUBX(0x06, 0x09, p, sizeof(p));
 }
 
 void GpsReceiver::configureModule(bool saveToFlash) {
     // Keep only GGA + RMC: at 115200 baud and 10 Hz, everything else just clogs the channel
-    setNmeaRate(0x01, 0);  // GLL
-    setNmeaRate(0x02, 0);  // GSA
-    setNmeaRate(0x03, 0);  // GSV
-    setNmeaRate(0x05, 0);  // VTG
-    setNmeaRate(0x04, 1);  // RMC (comes first in the epoch)
-    setNmeaRate(0x00, 1);  // GGA (comes last - we use it to close the epoch)
+    setNmeaRate(0x01, 0); // GLL
+    setNmeaRate(0x02, 0); // GSA
+    setNmeaRate(0x03, 0); // GSV
+    setNmeaRate(0x05, 0); // VTG
+    setNmeaRate(0x04, 1); // RMC (comes first in the epoch)
+    setNmeaRate(0x00, 1); // GGA (comes last - we use it to close the epoch)
 
     setMeasurementRate(1000 / cfg::GPS_RATE_HZ);
 
@@ -173,8 +190,8 @@ void GpsReceiver::update() {
     const uint32_t now = millis();
 
     if (now - rateWindowStart_ >= 1000) {
-        rateHz_ = rateCount_ * 1000.0f / (now - rateWindowStart_);
-        rateCount_ = 0;
+        rateHz_          = rateCount_ * 1000.0f / (now - rateWindowStart_);
+        rateCount_       = 0;
         rateWindowStart_ = now;
     }
 
@@ -186,7 +203,7 @@ void GpsReceiver::update() {
 
 void GpsReceiver::handleEpoch() {
     const uint32_t now = millis();
-    lastEpochMs_ = now;
+    lastEpochMs_       = now;
     ++rateCount_;
 
     GpsFix f;
@@ -195,14 +212,13 @@ void GpsReceiver::handleEpoch() {
     f.satellites = (uint8_t)std::min<uint32_t>(parser_.satellites.value(), 63);
     parser_.hdop.value();
     if (parser_.hdop.isValid()) {
-        f.hdop = parser_.hdop.hdop();
+        f.hdop      = parser_.hdop.hdop();
         f.hdopValid = true;
     }
 
     const uint32_t maxAge = cfg::GPS_FIX_MAX_AGE_MS;
-    const bool fresh = parser_.location.isValid() && parser_.location.age() < maxAge &&
-                        parser_.time.isValid() && parser_.time.age() < maxAge &&
-                        parser_.date.isValid();
+    const bool     fresh  = parser_.location.isValid() && parser_.location.age() < maxAge && parser_.time.isValid() &&
+                            parser_.time.age() < maxAge && parser_.date.isValid();
 
     if (fresh) {
         f.valid     = true;
