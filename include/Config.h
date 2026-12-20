@@ -71,4 +71,32 @@ constexpr uint32_t    UI_PERIOD_MS                 = 250;
 constexpr uint32_t    UI_MENU_PERIOD_MS            = 100;
 constexpr uint32_t    SPLASH_SCREEN_DELAY_MS       = 3000;
 
+// ---------- SD card (tracks) ----------
+// The card shares the SPI bus (SCK/MOSI) with the display. Chip selects: SD = 13, CC1101 = 12.
+constexpr int         PIN_SPI_SCK                  = 11;
+constexpr int         PIN_SPI_MISO                 = 10;
+constexpr int         PIN_SPI_MOSI                 = 9;
+constexpr int         PIN_SD_CS                    = 13;
+constexpr int         PIN_CC1101_CS                = 12;
+constexpr const char* TRACKS_DIR                   = "/SRT_Tracks"; // *.srtt track files live here
+constexpr const char* TRACK_EXT                    = ".srtt";
+constexpr size_t      TRACKS_MAX                   = 64;  // how many track files are read
+constexpr size_t      TRACK_FILE_MAX_BYTES         = 512; // larger files are skipped
+
+// ---------- Lap timer ----------
+constexpr double      GATE_MARGIN_M = 5.0;  // a line is also crossed this far beyond its edges (GPS error, wide cars)
+constexpr uint32_t    SPRINT_MIN_MS = 2000; // shortest run of a start->finish track (laps use LAP_MIN_MS)
+constexpr double      AUTO_LINE_HALF_WIDTH_M = 15.0; // lines made by manual presses extend this far to both sides
+// the 2nd press this close to the start line = a lap, farther = a finish line
+constexpr double      AUTO_SAME_PLACE_M      = 25.0;
+// a start line made while standing is turned along the way after this much movement
+constexpr double      AUTO_LINE_MIN_MOVE_M   = 3.0;
+constexpr uint32_t    AUTO_DIR_FRESH_MS  = 3000; // the direction of travel older than this is not used to make a line
+constexpr double      GATE_MIN_SPEED_KMH = 8.0;  // slower crossings are ignored (GPS jitter while standing)
+constexpr uint32_t    LAP_MIN_MS    = 10000; // shorter laps are not counted (a gate can't be crossed again that soon)
+constexpr float    TRACE_SPACING_M  = 8.0f; // a lap is recorded as a polyline with a vertex every N meters (live delta)
+constexpr size_t   TRACE_MAX_POINTS = 3000; // ~24 km per lap at 8 m
+constexpr size_t   LAPS_MAX         = 200;  // laps kept in the session list
+constexpr uint32_t LAP_UI_PERIOD_MS = 100;  // lap timer screen refresh period
+
 } // namespace cfg

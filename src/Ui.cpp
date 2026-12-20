@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include <LilyGo_LovyanGFX.h>
+#include <string.h>
 #include <algorithm>
 #include "SplashScreen.h"
 
@@ -188,6 +189,90 @@ void Ui::text(const char* str, int x, int y, uint16_t col, Font font, Align alig
 void Ui::label(const char* str, int x, int y) { text(str, x, y, C_MUTED, Font::Small); }
 
 int Ui::textWidth(const char* str, Font font) { return sprite.textWidth(str, fontFor(font)); }
+
+// Copies str into out, cutting it with ".." so that it fits into maxW pixels (current sprite font).
+static void fitText(const char* str, int maxW, char* out, size_t outSize) {
+    snprintf(out, outSize, "%s", str);
+    if (sprite.textWidth(out) <= maxW) return;
+    size_t n = strlen(out);
+    while (n > 1) {
+        out[--n] = 0;
+        char tmp[64];
+        snprintf(tmp, sizeof(tmp), "%s..", out);
+        if (sprite.textWidth(tmp) <= maxW) {
+            snprintf(out, outSize, "%s", tmp);
+            return;
+        }
+    }
+}
+
+void Ui::drawList(const ListView& v) {
+    const int W    = display.width();
+    const int H    = display.height();
+
+    const int boxX = 8, boxY = 5, boxW = W - 16, boxH = H - 10;
+    const int rowH = 20, rowsTop = boxY + 28;
+    const int visible = (boxH - 32) / rowH;
+
+    sprite.fillRect(0, 0, W, H, C_BG);
+    sprite.fillRoundRect(boxX, boxY, boxW, boxH, 8, C_PANEL);
+    sprite.drawRoundRect(boxX, boxY, boxW, boxH, 8, C_CYAN);
+
+    sprite.setFont(&fonts::Font2);
+
+    char buf[64];
+    sprite.setTextColor(C_WHITE);
+    fitText(v.title, boxW - 90, buf, sizeof(buf));
+    sprite.drawString(buf, boxX + 12, boxY + 6);
+    if (v.count > 0) {
+        snprintf(buf, sizeof(buf), "%u/%u", (unsigned)(v.selected + 1), (unsigned)v.count);
+        sprite.setTextColor(C_MUTED);
+        sprite.drawRightString(buf, boxX + boxW - 12, boxY + 6);
+    }
+
+    // The window of visible rows follows the selection.
+    size_t first = 0;
+    if (v.count > (size_t)visible) {
+        first = v.selected >= 2 ? v.selected - 2 : 0;
+        if (first + visible > v.count) first = v.count - visible;
+    }
+
+    for (int i = 0; i < visible && first + i < v.count; ++i) {
+        const ListRow& r   = v.rows[first + i];
+        const bool     sel = (first + i == v.selected);
+        const int      y   = rowsTop + i * rowH;
+
+        if (sel) sprite.fillRoundRect(boxX + 6, y, boxW - 12, rowH - 1, 4, C_GREEN);
+
+        const uint16_t fg     = sel ? C_WHITE : (r.marked ? C_CYAN : C_WHITE);
+        const int      valueW = (r.value && r.value[0]) ? sprite.textWidth(r.value) + 10 : 0;
+
+        sprite.setTextColor(fg);
+        fitText(r.label, boxW - 36 - valueW, buf, sizeof(buf));
+        sprite.drawString(buf, boxX + 14, y + 2);
+
+        if (valueW) {
+            sprite.setTextColor(sel ? C_WHITE : (r.marked ? C_CYAN : C_MUTED));
+            sprite.drawRightString(r.value, boxX + boxW - 14, y + 2);
+        }
+    }
+
+    // "more above / below" arrows
+    sprite.setTextColor(C_MUTED);
+    if (first > 0) sprite.fillTriangle(W / 2 - 4, rowsTop - 4, W / 2 + 4, rowsTop - 4, W / 2, rowsTop - 9, C_MUTED);
+    if (first + visible < v.count)
+        sprite.fillTriangle(W / 2 - 4, boxY + boxH - 6, W / 2 + 4, boxY + boxH - 6, W / 2, boxY + boxH - 1, C_MUTED);
+
+    sprite.pushSprite(0, 0);
+}
+
+void Ui::releaseBus() {
+    display.waitDMA();
+    display.endWrite();
+    display.releaseBus();
+}
+
+void Ui::initBus() { display.initBus(); }
 
 void Ui::drawDialog(const DialogView& v) {
     const int W    = display.width();

@@ -41,6 +41,44 @@ void ListMenu::draw(Ui& ui) {
     ui.drawDialog(view);
 }
 
+// ------------------------------------------------------------ PickerMenu
+
+PickerMenu::PickerMenu(std::string title, std::vector<PickItem> items, size_t initialSelection)
+    : title_(std::move(title)), items_(std::move(items)), selected_(initialSelection) {
+    if (selected_ >= items_.size()) selected_ = 0;
+}
+
+void PickerMenu::onRotate(int direction, uint32_t) {
+    if (items_.empty()) return;
+    if (direction > 0 && selected_ + 1 < items_.size()) ++selected_;
+    if (direction < 0 && selected_ > 0) --selected_;
+}
+
+void PickerMenu::onSelect(uint32_t) {
+    if (items_.empty()) {
+        close();
+        return;
+    }
+
+    const auto& action = items_[selected_].action;
+    if (action)
+        action(manager());
+    else
+        close();
+}
+
+void PickerMenu::draw(Ui& ui) {
+    rows_.clear();
+    for (const auto& item : items_) rows_.push_back(ListRow{item.label.c_str(), item.value.c_str(), item.marked});
+
+    ListView view;
+    view.title    = title_.c_str();
+    view.rows     = rows_.data();
+    view.count    = rows_.size();
+    view.selected = selected_;
+    ui.drawList(view);
+}
+
 // ------------------------------------------------------------ Factories
 
 std::shared_ptr<Menu> makeConfirmMenu(std::string title, std::string message, std::function<void()> onYes) {

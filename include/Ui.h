@@ -47,6 +47,20 @@ struct DialogView {
         size_t              selected    = 0;
 };
 
+// A row of a scrollable list (see Ui::drawList).
+struct ListRow {
+        const char* label;
+        const char* value;  // right-aligned, may be empty
+        bool        marked; // highlighted (current choice, best lap...)
+};
+
+struct ListView {
+        const char*    title    = "";
+        const ListRow* rows     = nullptr;
+        size_t         count    = 0;
+        size_t         selected = 0;
+};
+
 // Rendering. The display library is included only in Ui.cpp.
 // A screen is drawn between beginFrame() and endFrame(): beginFrame() clears the frame and draws the
 // title bar, then the screen draws its own area (y >= CONTENT_TOP) with panel()/text()/label(),
@@ -64,7 +78,13 @@ class Ui {
         void drawMessage(const char* text);
         void drawSplash();
         void drawDialog(const DialogView& view); // modal dialog with a row of buttons (up to ~3)
+        void drawList(const ListView& view);     // modal scrollable list (menus with many items)
         void sleep();                            // turn off the backlight
+
+        // The display shares the SPI bus (SCK/MOSI) with the SD card. Around SD access: releaseBus(), SD work,
+        // initBus().
+        void releaseBus();
+        void initBus();
 
         // Screen frame
         void beginFrame(const FrameHeader& header);

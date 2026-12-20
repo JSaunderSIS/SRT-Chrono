@@ -58,6 +58,7 @@ class GpsReceiver {
 
         uint32_t        validCount_      = 0;
         uint32_t        invalidCount_    = 0;
+        float           maxSpeedKmh_     = 0;
 
         float           rateHz_          = 0;
         uint32_t        rateCount_       = 0;

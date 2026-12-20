@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <string>
+#include <vector>
 #include "Menu.h"
 #include "Ui.h"
 
@@ -32,6 +33,30 @@ class ListMenu : public Menu {
         std::vector<MenuItem>     items_;
         std::vector<DialogButton> buttons_;
         size_t                    selected_ = 0;
+};
+
+// One row of PickerMenu.
+struct PickItem {
+        std::string                       label;
+        std::string                       value;          // right-aligned, optional
+        std::function<void(MenuManager&)> action;         // nullptr - just close the menu
+        bool                              marked = false; // highlighted (current choice, best lap...)
+};
+
+// Vertical scrollable list (many items). Encoder - selection, press - confirm, USER - cancel.
+class PickerMenu : public Menu {
+    public:
+        PickerMenu(std::string title, std::vector<PickItem> items, size_t initialSelection = 0);
+
+        void onRotate(int direction, uint32_t now) override;
+        void onSelect(uint32_t now) override;
+        void draw(Ui& ui) override;
+
+    private:
+        std::string           title_;
+        std::vector<PickItem> items_;
+        std::vector<ListRow>  rows_;
+        size_t                selected_ = 0;
 };
 
 // ---- Ready-made menus ----

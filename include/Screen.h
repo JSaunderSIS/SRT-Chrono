@@ -31,6 +31,9 @@ class Screen {
         virtual void onUserShort(uint32_t now) {}    // USER short press
         virtual void onEncoderPress(uint32_t now) {} // encoder press
 
+        // How often the screen is redrawn. A timer screen wants it more often than the others.
+        virtual uint32_t redrawPeriodMs() const { return cfg::UI_PERIOD_MS; }
+
         // Draws the content area (y >= Ui::CONTENT_TOP). The title bar and presenting the frame are up to
         // ScreenManager.
         virtual void draw(Ui& ui, const ScreenContext& ctx) = 0;
@@ -60,6 +63,11 @@ class ScreenManager {
         bool takeRedraw();
 
         void draw(Ui& ui, const ScreenContext& ctx);
+
+        // Redraw period of the active screen.
+        uint32_t redrawPeriodMs() const {
+            return screens_.empty() ? cfg::UI_PERIOD_MS : screens_[current_]->redrawPeriodMs();
+        }
 
         size_t count() const { return screens_.size(); }
         size_t index() const { return current_; }

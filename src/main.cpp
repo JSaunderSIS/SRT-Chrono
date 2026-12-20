@@ -5,6 +5,8 @@
 #include "Config.h"
 #include "GpsReceiver.h"
 #include "Input.h"
+#include "LapScreen.h"
+#include "LapTimer.h"
 #include "MainScreen.h"
 #include "Menu.h"
 #include "Menus.h"
@@ -12,14 +14,17 @@
 #include "RaceChronoBle.h"
 #include "Screen.h"
 #include "StatsScreen.h"
+#include "TrackStore.h"
 #include "Ui.h"
 
 static PowerManager  power;
 static Ui            ui;
 static GpsReceiver   gps(Serial1, cfg::PIN_GPS_RX, cfg::PIN_GPS_TX);
 static RaceChronoBle ble;
-static MenuManager   menus;   // modal menus - drawn on top of the screens
-static ScreenManager screens; // main screens - switched with the encoder
+static MenuManager   menus;      // modal menus - drawn on top of the screens
+static ScreenManager screens;    // main screens - switched with the encoder
+static LapTimer      lapTimer;   // lap timing, fed with every GPS epoch (works on any screen)
+static TrackStore    trackStore; // track files from the SD card
 
 static Button        userKey(cfg::PIN_USER_KEY, cfg::USER_HOLD_MS);
 static Button        centerKey(cfg::PIN_ENCODER_KEY);
@@ -106,11 +111,20 @@ void setup() {
         delay(1500);
     }
 
-    gps.onEpoch([](const GpsFix& fix) { ble.publish(fix); });
+    gps.onEpoch([](const GpsFix& fix) {
+        ble.publish(fix);
+        lapTimer.update(fix, millis());
+    });
     ble.begin(cfg::BLE_NAME);
+
+    // Read the tracks from the SD card (the splash screen is still on the display) and restore the last used one.
+    trackStore.scan(ui);
+    const int savedTrack = trackStore.find(trackStore.savedSelection());
+    if (savedTrack >= 0) lapTimer.setTrack(&trackStore.tracks()[savedTrack]);
 
     // Screens are switched in the order they were added. New screen - new Screen subclass.
     screens.add(std::make_shared<MainScreen>());
+    screens.add(std::make_shared<LapScreen>(lapTimer, trackStore, menus, ui));
     screens.add(std::make_shared<StatsScreen>(gps, ble));
     screens.add(std::make_shared<AboutScreen>());
     screens.start(millis());
@@ -129,7 +143,7 @@ void loop() {
 
     static uint32_t lastDraw = 0;
     const bool      menuOpen = menus.isOpen();
-    const uint32_t  period   = menuOpen ? cfg::UI_MENU_PERIOD_MS : cfg::UI_PERIOD_MS;
+    const uint32_t  period   = menuOpen ? cfg::UI_MENU_PERIOD_MS : screens.redrawPeriodMs();
     // After a screen change or a button press redraw right away, don't wait for the period.
     const bool      urgent   = !menuOpen && screens.takeRedraw();
 
