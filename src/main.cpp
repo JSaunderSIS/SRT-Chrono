@@ -2,6 +2,8 @@
 #include <esp_sleep.h>
 #include <esp_system.h>
 #include "AboutScreen.h"
+#include "AccelMeter.h"
+#include "AccelScreen.h"
 #include "Config.h"
 #include "GpsReceiver.h"
 #include "Input.h"
@@ -13,6 +15,7 @@
 #include "PowerManager.h"
 #include "RaceChronoBle.h"
 #include "Screen.h"
+#include "SpeedometerScreen.h"
 #include "StatsScreen.h"
 #include "TrackStore.h"
 #include "Ui.h"
@@ -25,10 +28,11 @@ static MenuManager   menus;      // modal menus - drawn on top of the screens
 static ScreenManager screens;    // main screens - switched with the encoder
 static LapTimer      lapTimer;   // lap timing, fed with every GPS epoch (works on any screen)
 static TrackStore    trackStore; // track files from the SD card
+static AccelMeter    accelMeter; // acceleration / braking meter, fed with every GPS epoch (works on any screen)
 
-static Button        userKey(cfg::PIN_USER_KEY, cfg::USER_HOLD_MS);
-static Button        centerKey(cfg::PIN_ENCODER_KEY);
-static Encoder       encoder(cfg::PIN_ENCODER_A, cfg::PIN_ENCODER_B);
+static Button  userKey(cfg::PIN_USER_KEY, cfg::USER_HOLD_MS);
+static Button  centerKey(cfg::PIN_ENCODER_KEY);
+static Encoder encoder(cfg::PIN_ENCODER_A, cfg::PIN_ENCODER_B);
 
 static void shutdownDevice(bool powerOff) {
     Serial.println(powerOff ? "Entering POWER OFF mode" : "Entering SLEEP mode");
@@ -114,6 +118,7 @@ void setup() {
     gps.onEpoch([](const GpsFix& fix) {
         ble.publish(fix);
         lapTimer.update(fix, millis());
+        accelMeter.update(fix, millis());
     });
     ble.begin(cfg::BLE_NAME);
 
@@ -125,6 +130,8 @@ void setup() {
     // Screens are switched in the order they were added. New screen - new Screen subclass.
     screens.add(std::make_shared<MainScreen>());
     screens.add(std::make_shared<LapScreen>(lapTimer, trackStore, menus, ui));
+    // screens.add(std::make_shared<AccelScreen>(accelMeter, menus));
+    screens.add(std::make_shared<SpeedometerScreen>());
     screens.add(std::make_shared<StatsScreen>(gps, ble));
     screens.add(std::make_shared<AboutScreen>());
     screens.start(millis());
@@ -145,7 +152,7 @@ void loop() {
     const bool      menuOpen = menus.isOpen();
     const uint32_t  period   = menuOpen ? cfg::UI_MENU_PERIOD_MS : screens.redrawPeriodMs();
     // After a screen change or a button press redraw right away, don't wait for the period.
-    const bool      urgent   = !menuOpen && screens.takeRedraw();
+    const bool      urgent = !menuOpen && screens.takeRedraw();
 
     if (urgent || now - lastDraw >= period) {
         lastDraw = now;
@@ -156,17 +163,6 @@ void loop() {
             screens.draw(ui, ScreenContext{gps.fix(), st, now});
         }
     }
-
-    // temp stats
-    // static uint32_t lastStats = 0;
-    // if (now - lastStats >= 1000) {
-    //     lastStats = now;
-    //     Serial.printf("GPS valid=%lu invalid=%lu rate=%.1fHz | BLE sent=%lu failed=%lu connected=%d\n",
-    //                   (unsigned long)gps.validCount(), (unsigned long)gps.invalidCount(),
-    //                   gps.rateHz(),
-    //                   (unsigned long)ble.sentCount(), (unsigned long)ble.failedCount(),
-    //                   (int)ble.connected());
-    // }
 
     delay(1);
 }

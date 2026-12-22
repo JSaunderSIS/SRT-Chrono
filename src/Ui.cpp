@@ -9,19 +9,19 @@ namespace {
 LilyGo_T_Embed_CC1101 display;
 LGFX_Sprite           sprite(&display);
 
-constexpr uint16_t    C_BG     = color::Bg;
-constexpr uint16_t    C_PANEL  = color::Panel;
-constexpr uint16_t    C_PANEL2 = color::Panel2;
-constexpr uint16_t    C_WHITE  = color::White;
-constexpr uint16_t    C_MUTED  = color::Muted;
-constexpr uint16_t    C_GREEN  = color::Green;
-constexpr uint16_t    C_RED    = color::Red;
-constexpr uint16_t    C_CYAN   = color::Cyan;
-constexpr uint16_t    C_YELLOW = color::Yellow;
+constexpr uint16_t C_BG     = color::Bg;
+constexpr uint16_t C_PANEL  = color::Panel;
+constexpr uint16_t C_PANEL2 = color::Panel2;
+constexpr uint16_t C_WHITE  = color::White;
+constexpr uint16_t C_MUTED  = color::Muted;
+constexpr uint16_t C_GREEN  = color::Green;
+constexpr uint16_t C_RED    = color::Red;
+constexpr uint16_t C_CYAN   = color::Cyan;
+constexpr uint16_t C_YELLOW = color::Yellow;
 
 void drawBattery(int y, uint16_t voltageMv, bool charging) {
     // Voltage-based level estimation
-    const int      level = constrain(map(voltageMv, 3300, 4200, 0, 100), 0, 100);
+    const int level      = constrain(map(voltageMv, 3300, 4200, 0, 100), 0, 100);
 
     const uint16_t color = voltageMv <= 3600 ? C_RED : voltageMv <= 3850 ? C_YELLOW : C_GREEN;
 
@@ -39,7 +39,7 @@ void drawBattery(int y, uint16_t voltageMv, bool charging) {
     const int textWidth = sprite.textWidth(text);
 
     // battery on the right
-    const int bx        = display.width() - 9 - 24;
+    const int bx = display.width() - 9 - 24;
 
     sprite.setTextColor(C_WHITE);
     sprite.drawString(text, bx - textWidth - 6, y);
@@ -108,6 +108,8 @@ static const lgfx::IFont* fontFor(Font f) {
             return &fonts::Font4;
         case Font::Big:
             return &fonts::Font6;
+        case Font::Large:
+            return &fonts::Font8;
         default:
             return &fonts::Font2;
     }

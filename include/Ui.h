@@ -15,7 +15,7 @@ constexpr uint16_t Yellow = 0xFFE0;
 } // namespace color
 
 // Font sizes. Big contains only digits and the characters
-enum class Font : uint8_t { Small, Medium, Big };
+enum class Font : uint8_t { Small, Medium, Big, Large };
 enum class Align : uint8_t { Left, Center, Right };
 
 struct UiStatus {
