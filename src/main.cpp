@@ -130,7 +130,7 @@ void setup() {
     // Screens are switched in the order they were added. New screen - new Screen subclass.
     screens.add(std::make_shared<MainScreen>());
     screens.add(std::make_shared<LapScreen>(lapTimer, trackStore, menus, ui));
-    // screens.add(std::make_shared<AccelScreen>(accelMeter, menus));
+    screens.add(std::make_shared<AccelScreen>(accelMeter, menus));
     screens.add(std::make_shared<SpeedometerScreen>());
     screens.add(std::make_shared<StatsScreen>(gps, ble));
     screens.add(std::make_shared<AboutScreen>());

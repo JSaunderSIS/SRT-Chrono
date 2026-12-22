@@ -16,7 +16,8 @@ Displaying current speed and fix quality on the screen.
 
 Entering deep sleep and powering off.
 
-Multiple screens: **Main** (speed, satellites, HDOP), **Lap Timer** (lap/run time, live delta, last and best lap, tracks from the SD card), **Statistics** (GPS epochs, fix ratio, max speed, BLE counters, uptime) and **About**.
+Multiple screens: **Main** (speed, satellites, HDOP), **Lap Timer** (lap/run time, live delta, last and best lap, tracks from the SD card), **Acceleration** (0-100, 1/4 mile, braking and other performance marks with statistics), **Speedometer** (large speedometer with speed description), **Statistics** (GPS epochs, fix ratio, max speed, BLE counters, uptime) and **About**.
+
 
 ## Controls
 
@@ -88,6 +89,38 @@ Don't forget to save the settings.
 
 You can configure it using U-Center by connecting the navigation module to a PC via [ESP32-Bit-Pirate](https://github.com/geo-tp/ESP32-Bit-Pirate). You can do without a UART-USB adapter! To do this, use the [USB-UART Bridge](https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/use-usb-uart-adapter/) mode.
 
+## Acceleration Meter
+
+The **Acceleration** screen is a speedometer with a performance meter: it times the speed ranges and the distances of one run in real time and shows the statistics afterwards. The measurement is fed with every GPS epoch and works whatever screen is shown.
+
+**What is measured**
+
+- Speed from standstill: 0-30, 0-60, 0-100, 0-130, 0-160, 0-200, 0-250, 0-300 (in km/h or mph) and the rolling ranges 100-200 km/h or 60-130 mph, plus one **custom range** of your own (for example 40-90).
+- Distances: 60 ft, 100 m, 1/8 mile, 1/4 mile (402 m), 1/2 mile, 1 km, 1 mile - each with the **trap speed** - plus one custom distance.
+- Max speed, time to top speed, peak G (averaged over 0.5 s), distance.
+- **Braking** (a separate mode): the time, distance and average / peak deceleration from 100 km/h (or 60 / 130 / 160 / 200, or mph) to a stop.
+
+**How to use**
+
+1. Press USER: the meter is armed. It waits for a good GPS fix (at least 6 satellites, HDOP up to 2.5) and for the car to stand still for 1.5 s: READY - GO!
+2. Drive off. The start is detected automatically; no button is needed at the start. Speed ranges are timed as the speed is passed, distances as they are driven.
+3. The run ends when the speed falls 15 km/h below its maximum, when the car stops, after 3 minutes, or when you press USER (the result is kept). The statistics open by themselves: every mark with its time, the trap speeds, max speed, peak G, the GPS quality and warnings.
+4. Press USER again for the next run. The last 10 runs are kept: **Results** in the menu has the last run, the **best of the session** (marks of the same units and rollout; runs with a GPS loss or an implausible result are not compared) and the history.
+
+Braking mode: arm, accelerate above the chosen speed, then brake to a stop; the test starts at the moment the speed falls through the chosen one.
+
+**Menu (encoder press)**: Mode (acceleration / braking), Units (km/h / mph), Rollout (off / 1 ft), Brake from, Custom range, Custom distance, Results. The settings are kept in flash.
+
+**One foot rollout.** Drag strips start the timer when the car has moved one foot; with **Rollout** on the timer starts after 0.3048 m and the distances are counted from there (0-60 mph is about 0.2 s better, like on the strip). Off - the time is counted from the launch itself.
+
+**How the GPS error is handled**
+
+- The time is the GPS time of the epochs, not the moment the data was read from the serial port. The speed is the Doppler speed of the receiver (not the difference of positions), the distance is its integral; the crossings of a speed or a distance are interpolated inside the 100 ms epoch.
+- The launch is found by fitting a line through the first samples of the speed and taking its zero, so it is not late by up to one epoch like a plain "speed > threshold" would be. Creeping (weaker than 0.8 m/s^2) is not a launch; a start without a standstill is rejected (ROLLING START).
+- A measurement needs a good fix at the start. A missing GPS epoch longer than 250 ms ends the run: what was measured is kept and marked, nothing is guessed across the gap (one missing epoch is bridged and noted). Runs with an implausible jump of the speed or acceleration are flagged and not compared.
+- In simulations with Doppler noise the times came out within about 16 ms of the exact value for any phase of the start relative to the GPS epochs, trap speeds within 0.2 km/h. The real error also depends on the receiver (its speed filtering and 10 Hz rate): expect hundredths of a second, not thousandths.
+- Limits: the board has no accelerometer, so the launch is found from the speed only; the road is assumed flat (no slope correction); keep to a straight road with a clear view of the sky.
+
 ## Connecting the GPS Receiver
 
 The receiver connects to the Qwiic UART connector.
@@ -117,5 +150,3 @@ Replace 0 with 35.
 Reading battery percentage from BQ27220.
 
 Power-off warning when USB is connected.
-
-Full-screen speedometer mode.
