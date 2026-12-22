@@ -27,4 +27,5 @@ commit_parsers = [
   { message = "^chore", skip = true },
   { message = "^test", skip = true },
   { message = "^ci", skip = true },
+  { message = "^style", skip = true },
 ]
